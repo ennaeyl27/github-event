@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import CartPage from './CartPage';
 import { CartContext, CartItem } from '../context/CartContext';
@@ -45,6 +45,8 @@ const mockCartItems: CartItem[] = [
 const mockCartContext = {
     cartItems: mockCartItems,
     addToCart: vi.fn(),
+    updateQuantity: vi.fn(),
+    removeFromCart: vi.fn(),
     clearCart: vi.fn()
 };
 
@@ -69,7 +71,57 @@ describe('CartPage', () => {
         expect(screen.getByText('Test Product 2')).toBeInTheDocument();
         expect(screen.getByText('Price: $29.99')).toBeInTheDocument();
         expect(screen.getByText('Price: $49.99')).toBeInTheDocument();
-        expect(screen.getByText('Quantity: 2')).toBeInTheDocument();
-        expect(screen.getByText('Quantity: 1')).toBeInTheDocument();
+    });
+
+    it('displays subtotals and cart total', () => {
+        renderWithCartContext();
+
+        // item 1: 29.99 * 2 = 59.98, item 2: 49.99 * 1 = 49.99, total = 109.97
+        expect(screen.getByText('Subtotal: $59.98')).toBeInTheDocument();
+        expect(screen.getByText('Subtotal: $49.99')).toBeInTheDocument();
+        expect(screen.getByText('Total: $109.97')).toBeInTheDocument();
+    });
+
+    it('shows quantity controls for each item', () => {
+        renderWithCartContext();
+
+        const decreaseButtons = screen.getAllByRole('button', { name: /decrease quantity/i });
+        const increaseButtons = screen.getAllByRole('button', { name: /increase quantity/i });
+
+        expect(decreaseButtons).toHaveLength(2);
+        expect(increaseButtons).toHaveLength(2);
+    });
+
+    it('calls updateQuantity with incremented value when + is clicked', () => {
+        renderWithCartContext();
+
+        const increaseButtons = screen.getAllByRole('button', { name: /increase quantity/i });
+        fireEvent.click(increaseButtons[0]);
+
+        expect(mockCartContext.updateQuantity).toHaveBeenCalledWith('1', 3);
+    });
+
+    it('calls updateQuantity with decremented value when - is clicked', () => {
+        renderWithCartContext();
+
+        const decreaseButtons = screen.getAllByRole('button', { name: /decrease quantity/i });
+        fireEvent.click(decreaseButtons[0]);
+
+        expect(mockCartContext.updateQuantity).toHaveBeenCalledWith('1', 1);
+    });
+
+    it('calls removeFromCart when Remove button is clicked', () => {
+        renderWithCartContext();
+
+        const removeButton = screen.getByRole('button', { name: /remove test product 1/i });
+        fireEvent.click(removeButton);
+
+        expect(mockCartContext.removeFromCart).toHaveBeenCalledWith('1');
+    });
+
+    it('displays empty cart message when cart is empty', () => {
+        renderWithCartContext({ ...mockCartContext, cartItems: [] });
+
+        expect(screen.getByText('Your cart is empty.')).toBeInTheDocument();
     });
 });

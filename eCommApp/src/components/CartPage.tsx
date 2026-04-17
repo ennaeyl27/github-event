@@ -14,7 +14,7 @@ const CartPage = () => {
         throw new Error('CartContext must be used within a CartProvider');
     }
 
-    const { cartItems, clearCart } = cartContext;
+    const { cartItems, updateQuantity, removeFromCart, clearCart } = cartContext;
 
     const handleCheckout = () => {
         setIsCheckingOut(true);
@@ -70,11 +70,38 @@ const CartPage = () => {
                                         <div className="cart-item-info">
                                             <h3>{item.name}</h3>
                                             <p>Price: ${item.price.toFixed(2)}</p>
-                                            <p>Quantity: {item.quantity}</p>
+                                            <div className="quantity-controls">
+                                                <button
+                                                    aria-label="Decrease quantity"
+                                                    onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                                    className="quantity-btn"
+                                                >
+                                                    -
+                                                </button>
+                                                <span className="quantity-display">{item.quantity}</span>
+                                                <button
+                                                    aria-label="Increase quantity"
+                                                    onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                                    className="quantity-btn"
+                                                >
+                                                    +
+                                                </button>
+                                            </div>
+                                            <p>Subtotal: ${(item.price * item.quantity).toFixed(2)}</p>
+                                            <button
+                                                aria-label={`Remove ${item.name}`}
+                                                onClick={() => removeFromCart(item.id)}
+                                                className="remove-btn"
+                                            >
+                                                Remove
+                                            </button>
                                         </div>
                                     </div>
                                 ))}
                             </div>
+                            <p className="cart-total">
+                                Total: ${cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0).toFixed(2)}
+                            </p>
                             <button onClick={handleCheckout} className="checkout-btn">Checkout</button>
                         </>
                     )}
